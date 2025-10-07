@@ -1,0 +1,46 @@
+
+services:
+  ibmmq:
+    image: icr.io/ibm-messaging/mq:latest
+    container_name: ibmmq-server
+    ports:
+      - "1414:1414"   # Porta de listener
+      - "9443:9443"   # MQ Console (HTTPS)
+    environment:
+      - LICENSE=accept
+      - MQ_QMGR_NAME=QM1
+      - MQ_APP_PASSWORD=passw0rd
+      - MQ_ENABLE_METRICS=true
+    volumes:
+      - ibmmq-data:/mnt/mqm
+      - ./init.mqsc:/etc/mqm/init.mqsc
+    networks:
+      - app-network
+
+  quarkus-app:
+    build: .
+    container_name: quarkus-ibmmq-app
+    ports:
+      - "8080:8080"
+    depends_on:
+      - ibmmq
+    environment:
+      - IBMMQ_HOST=ibmmq
+      - IBMMQ_PORT=1414
+      - IBMMQ_QMGR=QM1
+      - IBMMQ_CHANNEL=DEV.APP.SVRCONN
+      - IBMMQ_USERNAME=app
+      - IBMMQ_PASSWORD=passw0rd
+      - IBMMQ_DEFAULT_QUEUE=DEV.QUEUE.1
+      - IBMMQ_NOTIFICATION_QUEUE=DEV.QUEUE.2
+      - IBMMQ_PROCESSING_QUEUE=DEV.QUEUE.3
+      - IBMMQ_ERROR_QUEUE=DEV.QUEUE.4
+    networks:
+      - app-network
+
+volumes:
+  ibmmq-data:
+
+networks:
+  app-network:
+    driver: bridge
